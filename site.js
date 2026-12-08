@@ -346,3 +346,40 @@
     if(last) last.nodeValue=last.nodeValue.replace(/\s+(\S+)(\s*)$/,'\u00A0$1$2');
   });
 })();
+
+
+/* logo write-on: thick strokes along each letter stroke's centre line are animated in JS and reveal the filled logo through a mask */
+(function(){
+  var a=document.querySelector('.navbar__logo'),m=a&&a.querySelector('.logo-mark');
+  if(!m||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var shape=m.querySelector('.lm-a'),pens=[].slice.call(m.querySelectorAll('mask path'));
+  if(!shape||!pens.length)return;
+  var DUR=1800,raf=0,busy=false,lens=pens.map(function(p){return p.getTotalLength()}),
+      tot=lens.reduce(function(x,y){return x+y},0);
+  function ease(t){return t*t*(3-2*t)}
+  function reset(){
+    shape.removeAttribute('mask');
+    pens.forEach(function(p){p.removeAttribute('stroke-dasharray');p.removeAttribute('stroke-dashoffset')});
+    busy=false;
+  }
+  function frame(u){
+    var pos=u*tot,start=0;
+    pens.forEach(function(p,i){
+      var k=Math.min(1,Math.max(0,(pos-start)/lens[i]));start+=lens[i];
+      p.setAttribute('stroke-dashoffset',String(1-k));
+    });
+  }
+  function play(){
+    if(busy)return;busy=true;
+    pens.forEach(function(p){p.setAttribute('stroke-dasharray','1 1')});
+    frame(0);shape.setAttribute('mask','url(#logo-wipe)');
+    var t0=null;
+    function step(now){
+      if(t0===null)t0=now;var t=Math.min(1,(now-t0)/DUR);frame(ease(t));
+      if(t<1)raf=requestAnimationFrame(step);else reset();
+    }
+    raf=requestAnimationFrame(step);
+  }
+  play();
+  a.addEventListener('mouseenter',play);a.addEventListener('focus',play);
+})();
